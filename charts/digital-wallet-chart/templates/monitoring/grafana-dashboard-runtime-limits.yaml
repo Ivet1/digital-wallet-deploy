@@ -40,7 +40,7 @@ data:
           },
           "targets": [
             {
-              "expr": "sum by (http_route, http_request_method) (rate(http_server_request_duration_seconds_count{namespace=\"{{ .Release.Namespace }}\", pod=~\".*digital-wallet.*\"}[1m]))",
+              "expr": "sum by (http_route, http_request_method) (rate(http_server_request_duration_seconds_count{namespace=\"{{ .Release.Namespace }}\", pod=~\".*digital-wallet.*\", http_route!=\"\"}[1m]))",
               "legendFormat": "{{ "{{" }}http_request_method{{ "}}" }} {{ "{{" }}http_route{{ "}}" }}",
               "refId": "A"
             }
@@ -69,7 +69,7 @@ data:
           },
           "targets": [
             {
-              "expr": "histogram_quantile(0.95, sum by (le, http_route) (rate(http_server_request_duration_seconds_bucket{namespace=\"{{ .Release.Namespace }}\", pod=~\".*digital-wallet.*\"}[2m])))",
+              "expr": "histogram_quantile(0.95, sum by (le, http_route) (rate(http_server_request_duration_seconds_bucket{namespace=\"{{ .Release.Namespace }}\", pod=~\".*digital-wallet.*\", http_route!=\"\"}[2m])))",
               "legendFormat": "p95 - {{ "{{" }}http_route{{ "}}" }}",
               "refId": "A"
             }
@@ -145,5 +145,5 @@ data:
       "timezone": "",
       "title": "Digital Wallet - Endpoints & Limits",
       "uid": "digital-wallet-runtime-limits",
-      "version": 2
+      "version": 3
     }
