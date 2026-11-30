@@ -13,6 +13,8 @@ spec:
       releaseName: alloy-logs
       valuesObject:
         alloy:
+          mounts:
+            varlog: true
           configMap:
             content: |
               local.file_match "pods" {
