@@ -57,8 +57,8 @@ data:
           },
           "targets": [
             {
-              "expr": "sum by (pod) (rate({pod=~\".*digital-wallet.*\"}[1m]))",
-              "legendFormat": "Log rate - {{ "{{" }}pod{{ "}}" }}",
+              "expr": "sum by (filename) (rate({filename=~\".*digital-wallet.*\"}[1m]))",
+              "legendFormat": "Log rate - {{ "{{" }}filename{{ "}}" }}",
               "refId": "A"
             }
           ],
@@ -103,8 +103,8 @@ data:
           },
           "targets": [
             {
-              "expr": "sum by (pod) (count_over_time({pod=~\".*digital-wallet.*\"} |~ \"(?i)(error|err|exception|fail|warn)\" [1m]))",
-              "legendFormat": "Errors/Warns - {{ "{{" }}pod{{ "}}" }}",
+              "expr": "sum by (filename) (count_over_time({filename=~\".*digital-wallet.*\"} |~ \"(?i)(error|err|exception|fail|warn)\" [1m]))",
+              "legendFormat": "Errors/Warns - {{ "{{" }}filename{{ "}}" }}",
               "refId": "A"
             }
           ],
@@ -135,7 +135,7 @@ data:
           },
           "targets": [
             {
-              "expr": "{pod=~\".*digital-wallet.*\"}",
+              "expr": "{filename=~\".*digital-wallet.*\"}",
               "refId": "A"
             }
           ],
