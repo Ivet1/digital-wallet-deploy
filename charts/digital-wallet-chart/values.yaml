@@ -2,7 +2,7 @@ replicaCount: 2
 
 image:
   repository: ghcr.io/ivet1/digital-wallet-api
-  tag: "f609257d6285649fb2bfcb6bd1bc4682e7aa9713"
+  tag: "7451cf4e01a2f859a4837394a7a54bf5f0c623df"
   pullPolicy: IfNotPresent
 
 imagePullSecrets: []
