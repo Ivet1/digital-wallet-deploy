@@ -105,7 +105,15 @@ while true; do
       sleep 5
       continue
     fi
-    PG_PW="${PG_PASSWORD:-$(tr -dc A-Za-z0-9 </dev/urandom | head -c 32)}"
+    # Keep the existing database password when only Vault was re-initialised,
+    # so Vault and the PostgreSQL volume still agree.
+    PG_PW="${PG_PASSWORD:-}"
+    if [ -z "$PG_PW" ]; then
+      PG_PW=$(get_secret_key "postgres_password")
+    fi
+    if [ -z "$PG_PW" ]; then
+      PG_PW=$(tr -dc A-Za-z0-9 </dev/urandom | head -c 32)
+    fi
     if ! save_init_and_pg_secret "$KEY" "$RT" "$PG_PW"; then
       log "ERROR: failed saving init secret $SECRET"
       sleep 5
