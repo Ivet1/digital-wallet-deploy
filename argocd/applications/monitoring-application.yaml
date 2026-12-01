@@ -14,6 +14,10 @@ spec:
       valuesObject:
         alertmanager:
           enabled: true
+          alertmanagerSpec:
+            # Mounted at /etc/alertmanager/secrets/alertmanager-slack-secret/
+            secrets:
+              - alertmanager-slack-secret
           config:
             global:
               resolve_timeout: 5m
@@ -22,14 +26,31 @@ spec:
               group_wait: 30s
               group_interval: 5m
               repeat_interval: 3h
+              # Default: drop. Built-in alerts such as Watchdog (always firing) and
+              # InfoInhibitor have no warning/critical severity, so they never reach Slack.
               receiver: 'null'
               routes:
                 - matchers:
                     - severity = "critical"
-                  receiver: 'null'
+                  receiver: 'slack-notifications'
                   repeat_interval: 1h
+                - matchers:
+                    - severity = "warning"
+                  receiver: 'slack-notifications'
             receivers:
               - name: 'null'
+              - name: 'slack-notifications'
+                slack_configs:
+                  - api_url_file: /etc/alertmanager/secrets/alertmanager-slack-secret/slack-webhook-url
+                    send_resolved: true
+                    title: '[{{ .Status | toUpper }}{{ if eq .Status "firing" }}:{{ .Alerts.Firing | len }}{{ end }}] {{ .CommonLabels.alertname }}'
+                    text: >-
+                      {{ range .Alerts }}
+                      *Alert:* {{ .Annotations.summary }}
+                      *Severity:* `{{ .Labels.severity }}`
+                      *Namespace:* `{{ .Labels.namespace }}`
+                      *Details:* {{ .Annotations.description }}
+                      {{ end }}
         prometheus:
           ingress:
             enabled: true
