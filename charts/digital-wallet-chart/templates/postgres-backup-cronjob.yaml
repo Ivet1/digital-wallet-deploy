@@ -1,0 +1,72 @@
+{{- if .Values.backups.enabled }}
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: postgres-backup
+spec:
+  schedule: {{ .Values.backups.schedule | quote }}
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      template:
+        metadata:
+          labels:
+            app: postgres-backup
+          annotations:
+            vault.hashicorp.com/agent-inject: "true"
+            vault.hashicorp.com/role: "digital-wallet-role"
+            vault.hashicorp.com/agent-inject-secret-postgres-password: "secret/data/digital-wallet/postgres"
+            vault.hashicorp.com/agent-inject-template-postgres-password: |
+              {{ "{{" }}- with secret "secret/data/digital-wallet/postgres" -{{ "}}" }}
+              {{ "{{" }} .Data.data.password {{ "}}" }}
+              {{ "{{" }}- end -{{ "}}" }}
+            vault.hashicorp.com/agent-inject-perms-postgres-password: "0444"
+        spec:
+          serviceAccountName: {{ .Values.serviceAccount.name }}
+          automountServiceAccountToken: true
+          restartPolicy: OnFailure
+          containers:
+            - name: pg-dump
+              image: postgres:16-alpine
+              env:
+                - name: PGHOST
+                  value: postgres-service
+                - name: PGPORT
+                  value: "5432"
+                - name: PGDATABASE
+                  value: walletdb
+                - name: PGUSER
+                  value: postgres
+              command:
+                - /bin/sh
+                - -c
+                - |
+                  set -eu
+                  export PGPASSWORD="$(cat /vault/secrets/postgres-password)"
+                  mkdir -p /backups
+                  ts="$(date -u +%Y%m%d-%H%M%S)"
+                  out="/backups/walletdb-${ts}.sql.gz"
+                  pg_dump | gzip > "$out"
+                  ls -1t /backups/walletdb-*.sql.gz 2>/dev/null | tail -n +{{ add .Values.backups.keepCount 1 }} | xargs -r rm -f
+                  ls -lh "$out"
+              volumeMounts:
+                - name: backup-storage
+                  mountPath: /backups
+          volumes:
+            - name: backup-storage
+              persistentVolumeClaim:
+                claimName: postgres-backups
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: postgres-backups
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: {{ .Values.backups.storageSize }}
+{{- end }}

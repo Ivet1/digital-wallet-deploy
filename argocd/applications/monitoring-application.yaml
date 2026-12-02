@@ -68,6 +68,15 @@ spec:
                   - prometheus.local
           prometheusSpec:
             serviceMonitorSelectorNilUsesHelmValues: false
+            retention: 7d
+            storageSpec:
+              volumeClaimTemplate:
+                spec:
+                  storageClassName: standard
+                  accessModes: ["ReadWriteOnce"]
+                  resources:
+                    requests:
+                      storage: 2Gi
             podMonitorSelectorNilUsesHelmValues: false
         kubeControllerManager:
           enabled: false

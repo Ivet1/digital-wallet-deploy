@@ -21,7 +21,7 @@ jobs:
       - name: Set up Helm
         uses: azure/setup-helm@v3
         with:
-          version: 'latest'
+          version: '3.16.4'
 
       - name: Helm lint
         run: helm lint charts/digital-wallet-chart -f charts/digital-wallet-chart/values.yaml
@@ -35,7 +35,8 @@ jobs:
           scan-type: 'config'
           scan-ref: 'charts'
           format: 'table'
-          exit-code: '0'
+          severity: 'HIGH,CRITICAL'
+          exit-code: '1'
 
   template-check:
     name: Template debug check
@@ -48,7 +49,7 @@ jobs:
       - name: Set up Helm
         uses: azure/setup-helm@v3
         with:
-          version: 'latest'
+          version: '3.16.4'
 
       - name: Verify chart rendering with debug output
         run: helm template digital-wallet-test charts/digital-wallet-chart --debug > /dev/null

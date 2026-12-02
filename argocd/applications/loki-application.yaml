@@ -19,6 +19,13 @@ spec:
             replication_factor: 1
           storage:
             type: filesystem
+          limits_config:
+            retention_period: 168h
+          compactor:
+            working_directory: /var/loki/compactor
+            retention_enabled: true
+            delete_request_store: filesystem
+            compaction_interval: 10m
           schemaConfig:
             configs:
               - from: 2024-01-01
@@ -30,6 +37,10 @@ spec:
                   period: 24h
         singleBinary:
           replicas: 1
+          persistence:
+            enabled: true
+            size: 3Gi
+            storageClassName: standard
         read:
           replicas: 0
         write:

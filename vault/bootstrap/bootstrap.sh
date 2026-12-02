@@ -15,12 +15,16 @@ get_secret_key() {
 }
 
 save_init_and_pg_secret() {
-  unseal_key="$1"
-  root_token="$2"
-  pg_pw="$3"
+  k1="$1"
+  k2="$2"
+  k3="$3"
+  root_token="$4"
+  pg_pw="$5"
 
   kubectl -n "$NS" create secret generic "$SECRET" \
-    --from-literal=unseal_key="$unseal_key" \
+    --from-literal=unseal_key_1="$k1" \
+    --from-literal=unseal_key_2="$k2" \
+    --from-literal=unseal_key_3="$k3" \
     --from-literal=root_token="$root_token" \
     --from-literal=postgres_password="$pg_pw" \
     --dry-run=client -o yaml | kubectl apply -f -
@@ -96,17 +100,17 @@ while true; do
   INIT=$(echo "$INIT_JSON" | jq -r '.initialized')
 
   if [ "$INIT" = "false" ]; then
-    log "initializing vault"
-    RES=$(curl -fsS -X PUT -d '{"secret_shares":1,"secret_threshold":1}' "$VAULT/v1/sys/init")
-    KEY=$(echo "$RES" | jq -r '.keys_base64[0] // empty')
+    log "initializing vault (3 shares, threshold 2)"
+    RES=$(curl -fsS -X PUT -d '{"secret_shares":3,"secret_threshold":2}' "$VAULT/v1/sys/init")
+    K1=$(echo "$RES" | jq -r '.keys_base64[0] // empty')
+    K2=$(echo "$RES" | jq -r '.keys_base64[1] // empty')
+    K3=$(echo "$RES" | jq -r '.keys_base64[2] // empty')
     RT=$(echo "$RES" | jq -r '.root_token // empty')
-    if [ -z "$KEY" ] || [ -z "$RT" ]; then
-      log "ERROR: Vault init response missing keys_base64[0] or root_token"
+    if [ -z "$K1" ] || [ -z "$K2" ] || [ -z "$K3" ] || [ -z "$RT" ]; then
+      log "ERROR: Vault init response missing keys_base64 or root_token"
       sleep 5
       continue
     fi
-    # Keep the existing database password when only Vault was re-initialised,
-    # so Vault and the PostgreSQL volume still agree.
     PG_PW="${PG_PASSWORD:-}"
     if [ -z "$PG_PW" ]; then
       PG_PW=$(get_secret_key "postgres_password")
@@ -114,7 +118,7 @@ while true; do
     if [ -z "$PG_PW" ]; then
       PG_PW=$(tr -dc A-Za-z0-9 </dev/urandom | head -c 32)
     fi
-    if ! save_init_and_pg_secret "$KEY" "$RT" "$PG_PW"; then
+    if ! save_init_and_pg_secret "$K1" "$K2" "$K3" "$RT" "$PG_PW"; then
       log "ERROR: failed saving init secret $SECRET"
       sleep 5
       continue
@@ -125,12 +129,14 @@ while true; do
     SEALED=$(echo "$SEAL_JSON" | jq -r '.sealed')
     if [ "$SEALED" = "true" ]; then
       CONFIGURED=0
-      KEY=$(get_secret_key "unseal_key")
-      if [ -z "$KEY" ]; then
-        log "ERROR: vault is initialized but unseal_key in secret/$SECRET is missing; delete PVC data-vault-0 and recreate vault-0"
+      K1=$(get_secret_key "unseal_key_1")
+      K2=$(get_secret_key "unseal_key_2")
+      if [ -z "$K1" ] || [ -z "$K2" ]; then
+        log "ERROR: vault is initialized but unseal keys in secret/$SECRET are missing; delete PVC data-vault-0 and recreate vault-0"
       else
-        log "unsealing vault"
-        curl -fsS -X PUT -d "{\"key\":\"$KEY\"}" "$VAULT/v1/sys/unseal" >/dev/null
+        log "unsealing vault with threshold keys"
+        curl -fsS -X PUT -d "{\"key\":\"$K1\"}" "$VAULT/v1/sys/unseal" >/dev/null
+        curl -fsS -X PUT -d "{\"key\":\"$K2\"}" "$VAULT/v1/sys/unseal" >/dev/null
       fi
     elif [ "$SEALED" = "false" ] && [ "$CONFIGURED" = "0" ]; then
       if ! configure; then
