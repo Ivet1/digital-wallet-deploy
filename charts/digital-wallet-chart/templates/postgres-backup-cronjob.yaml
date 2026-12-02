@@ -27,9 +27,21 @@ spec:
           serviceAccountName: {{ .Values.serviceAccount.name }}
           automountServiceAccountToken: true
           restartPolicy: OnFailure
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 70
+            runAsGroup: 70
+            fsGroup: 70
+            seccompProfile:
+              type: RuntimeDefault
           containers:
             - name: pg-dump
               image: postgres:16-alpine
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
               env:
                 - name: PGHOST
                   value: postgres-service
@@ -54,10 +66,14 @@ spec:
               volumeMounts:
                 - name: backup-storage
                   mountPath: /backups
+                - name: tmp
+                  mountPath: /tmp
           volumes:
             - name: backup-storage
               persistentVolumeClaim:
                 claimName: postgres-backups
+            - name: tmp
+              emptyDir: {}
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim

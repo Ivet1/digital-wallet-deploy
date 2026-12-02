@@ -32,6 +32,10 @@ podSecurityContext:
 securityContext:
   runAsNonRoot: true
   runAsUser: 1000
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: ["ALL"]
 
 service:
   type: ClusterIP
@@ -89,8 +93,13 @@ autoscaling:
   maxReplicas: 3
   targetCPUUtilizationPercentage: 70
 
-volumes: []
-volumeMounts: []
+# The root filesystem is read-only, so the app gets a writable /tmp.
+volumes:
+  - name: tmp
+    emptyDir: {}
+volumeMounts:
+  - name: tmp
+    mountPath: /tmp
 nodeSelector: {}
 tolerations: {}
 affinity: {}
@@ -101,7 +110,9 @@ backups:
   storageSize: 1Gi
 
 migrations:
-  enabled: true
+  # Disabled until the API supports the --migrate argument; with the current image the
+  # Job starts the web server and never finishes, which blocks the Argo CD sync.
+  enabled: false
   backoffLimit: 3
   runCommand: "dotnet DigitalWallet.Api.dll --migrate"
   resources:
