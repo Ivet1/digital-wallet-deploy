@@ -16,6 +16,9 @@ spec:
             app: postgres-backup
           annotations:
             vault.hashicorp.com/agent-inject: "true"
+            # Fetch the secret once in an init container and run no sidecar,
+            # otherwise the Job pod never finishes because the Vault Agent keeps running.
+            vault.hashicorp.com/agent-pre-populate-only: "true"
             vault.hashicorp.com/role: "digital-wallet-role"
             vault.hashicorp.com/agent-inject-secret-postgres-password: "secret/data/digital-wallet/postgres"
             vault.hashicorp.com/agent-inject-template-postgres-password: |

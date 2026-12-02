@@ -13,6 +13,9 @@ spec:
         - podSelector:
             matchLabels:
               app.kubernetes.io/name: digital-wallet-chart
+        - podSelector:
+            matchLabels:
+              app: postgres-backup
       ports:
         - protocol: TCP
           port: 5432
