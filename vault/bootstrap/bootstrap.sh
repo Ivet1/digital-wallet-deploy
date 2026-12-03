@@ -131,12 +131,17 @@ while true; do
       CONFIGURED=0
       K1=$(get_secret_key "unseal_key_1")
       K2=$(get_secret_key "unseal_key_2")
-      if [ -z "$K1" ] || [ -z "$K2" ]; then
-        log "ERROR: vault is initialized but unseal keys in secret/$SECRET are missing; delete PVC data-vault-0 and recreate vault-0"
-      else
+      # Legacy format: Vault initialised with one key (threshold 1), stored as "unseal_key".
+      KLEGACY=$(get_secret_key "unseal_key")
+      if [ -n "$K1" ] && [ -n "$K2" ]; then
         log "unsealing vault with threshold keys"
         curl -fsS -X PUT -d "{\"key\":\"$K1\"}" "$VAULT/v1/sys/unseal" >/dev/null
         curl -fsS -X PUT -d "{\"key\":\"$K2\"}" "$VAULT/v1/sys/unseal" >/dev/null
+      elif [ -n "$KLEGACY" ]; then
+        log "unsealing vault with the single legacy key"
+        curl -fsS -X PUT -d "{\"key\":\"$KLEGACY\"}" "$VAULT/v1/sys/unseal" >/dev/null
+      else
+        log "ERROR: vault is initialized but no unseal keys (unseal_key_1/2 or unseal_key) in secret/$SECRET; check the Secret before deleting any PVC"
       fi
     elif [ "$SEALED" = "false" ] && [ "$CONFIGURED" = "0" ]; then
       if ! configure; then
